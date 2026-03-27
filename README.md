@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Software Factory
+
+A 3-agent pipeline that produces production-ready web applications. Three specialized AI agents (Planner, Builder, Reviewer) collaborate through structured artifacts, deterministic CI gates, and human approval checkpoints.
+
+## How It Works
+
+```
+IDEA → SPEC → CODE → REVIEW → TEST → DEPLOY
+```
+
+1. **Planner** reads a natural-language request and produces a structured Task Spec
+2. **Builder** implements the Task Spec on a feature branch, runs local verification, opens a PR
+3. **Reviewer** checks the PR against a 9-point rubric and approves, requests changes, or rejects
+4. **CI Gates** enforce lint, typecheck, tests, and security scans — CI is truth
+5. **Human Gate** for architecture, auth, data model, or cost changes
+6. Approved PRs merge to main and deploy automatically
+
+## Tech Stack
+
+- **Framework:** Next.js 15 + TypeScript + Tailwind CSS 4
+- **Database:** Supabase (managed PostgreSQL + Auth + Storage)
+- **Workflows:** Inngest (durable execution, retries, scheduling)
+- **Hosting:** Vercel
+- **Testing:** Vitest (unit/integration) + Playwright (E2E)
+- **CI/CD:** GitHub Actions
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+# Install dependencies
+npm install
+
+# Set up environment variables
+cp .env.example .env.local
+# Edit .env.local with your Supabase and Inngest credentials
+
+# Run development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+
+# Run tests
+npm test
+
+# Lint
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Project Structure
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+ai-software-factory/
+├── src/                    # Next.js application
+│   ├── app/                # App Router pages and API routes
+│   ├── lib/                # Shared libraries
+│   │   ├── agents/         # Agent orchestration and routing
+│   │   ├── governance/     # Trust, safety, and approval flows
+│   │   └── db/             # Database client and schema
+│   └── components/         # React components
+├── factory/                # Factory tooling (the pipeline itself)
+│   ├── planner/            # Planner agent prompts and config
+│   ├── builder/            # Builder agent prompts and config
+│   ├── reviewer/           # Reviewer agent prompts and rubric
+│   └── templates/          # Task Spec, Build Report, Review Report templates
+├── tests/                  # Test suites
+│   ├── unit/               # Vitest unit tests
+│   ├── integration/        # Integration tests
+│   └── e2e/                # Playwright E2E tests
+├── docs/                   # Documentation
+│   ├── architecture.md     # Architecture decisions log
+│   └── conventions.md      # Code conventions for agents
+└── .github/workflows/      # CI/CD pipelines
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Pipeline Roles
 
-## Learn More
+### Planner (Claude Sonnet)
+Reads requests, produces structured Task Specs with acceptance criteria, test plans, risks, and rollback paths. Escalates to Opus for ambiguous or high-risk tasks.
 
-To learn more about Next.js, take a look at the following resources:
+### Builder (Claude Code / Sonnet, with Codex escalation)
+Primary: Claude Code / Sonnet (~80% of runs). Escalation: Codex GPT-5.4 (~15%) for complex refactors or debugging. Rare: Opus (~5%) for architecture-level issues. One branch per task, max 24-hour branch lifetime.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Reviewer (Claude Sonnet or Codex)
+Always a different model than the Builder. Checks against a 9-point rubric: spec adherence, scope creep, security, prompt injection, idempotency, migration safety, cost regression, governance, UX correctness. Max 2 retries per task.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## License
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT
