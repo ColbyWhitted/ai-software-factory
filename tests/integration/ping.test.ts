@@ -1,8 +1,20 @@
 import { describe, it, expect } from "vitest";
 
-const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
+const RAW_BASE_URL = process.env.BASE_URL ?? "";
 
-describe.skipIf(!process.env.BASE_URL && !process.env.RUN_INTEGRATION)(
+function isHttpUrl(s: string): boolean {
+  try {
+    const u = new URL(s);
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const hasLiveServer = isHttpUrl(RAW_BASE_URL) || !!process.env.RUN_INTEGRATION;
+const BASE_URL = isHttpUrl(RAW_BASE_URL) ? RAW_BASE_URL : "http://localhost:3000";
+
+describe.skipIf(!hasLiveServer)(
   "GET /api/ping (live server)",
   () => {
     it("returns HTTP 200", async () => {
